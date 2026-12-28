@@ -21,10 +21,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The whole robot.
+ * The whole robot in one place.
  *
- * A program sets what it wants (autoAim, spinUp, drive.goTo ...) and calls update() every loop.
- * update() reads the sensors, then moves the wheels, the turret and the flywheel.
+ * Programs just say what they want (autoAim, spinUp, drive.goTo ...) and call update() every
+ * loop. update() reads the sensors, then takes care of the wheels, turret and flywheel.
  */
 public class Robot {
     public final Drive drive;
@@ -58,7 +58,7 @@ public class Robot {
     public Robot(HardwareMap hw) {
         savedNumbers = SavedTuning.load();    // first, because everything below uses them
 
-        // Read each hub once per loop instead of once per question. That's much faster
+        // Read each hub once per loop instead of every time we ask for something. Way faster
         hubs = hw.getAll(LynxModule.class);
         for (LynxModule hub : hubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
@@ -81,7 +81,7 @@ public class Robot {
         vision.start();
         loopTimer.reset();
         sinceStart.reset();
-        lastSpot = null;    // from now on we move, so what Auto saved gets old
+        lastSpot = null;    // we're about to move, so the spot Auto saved is out of date
     }
 
     /** Call once in every loop after START. */
@@ -135,7 +135,7 @@ public class Robot {
         }
         searchStep = 0;
         if (goalOutOfReach()) {
-            // Wait at the closest end, so it doesn't swing from one end to the other
+            // Can't reach it, so wait at the closest end instead of swinging back and forth
             double end = turret.angle > 0 ? turret.reach() : -turret.reach();
             turret.moveToward(end, 0, loopTime);
         } else {
@@ -148,7 +148,7 @@ public class Robot {
     private int searchStep = 0;
     private final ElapsedTime sinceArrived = new ElapsedTime();
 
-    /** Looks at one angle after the other, with a short stop at each so the picture is sharp. */
+    /** Checks one angle at a time, pausing at each so the picture isn't blurry. */
     private void search() {
         double target = aim.angle + SEARCH_ANGLES[searchStep];
         double lookAt = turret.limit(AngleUnit.normalizeDegrees(target));
@@ -185,7 +185,7 @@ public class Robot {
         return !stillSearching() && Math.abs(aim.angle) > turret.reach() + 2;
     }
 
-    /** The camera hasn't found the goal yet, so we don't really know where we are. */
+    /** The camera hasn't found the goal yet, so we're not really sure where we are. */
     public boolean stillSearching() {
         return aim.lost && !aim.goalSeen && vision.ok && aimingItself();
     }
@@ -231,7 +231,7 @@ public class Robot {
 
     // ======================================== where we are
 
-    /** "The robot is here." The turret stays on the goal, because that didn't move. */
+    /** Tells the robot where it is. The turret stays on the goal, since the goal didn't move. */
     public void setSpot(Spot spot) {
         aim.odometryJumps(drive.spot(), spot);
         drive.setSpot(spot);
