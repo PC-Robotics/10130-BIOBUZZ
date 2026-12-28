@@ -21,7 +21,7 @@ public class ShotTable {
             before = row;
         }
         return before[1];
-    }//
+    }
 
     /**
      * Builds the whole table from a few shots that went in. Even one is enough to start.
